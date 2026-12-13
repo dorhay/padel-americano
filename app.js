@@ -57,84 +57,38 @@ function update() {
     )
     .join("");
 }
-document.getElementById("copy").onclick = async () => {
-  let s =
-    "PADEL AMERICANO\n" +
-    ranking()
-      .map((a, i) => `${i + 1}. ${a.n} — ${a.p} נקודות, ${a.w} ניצחונות`)
-      .join("\n");
-  try {
-    await navigator.clipboard.writeText(s);
-    alert("הדירוג הועתק");
-  } catch (e) {
-    prompt("העתק את הדירוג", s);
-  }
-};
+if (document.getElementById("copy"))
+  document.getElementById("copy").onclick = async () => {
+    let s =
+      "PADEL AMERICANO\n" +
+      ranking()
+        .map((a, i) => `${i + 1}. ${a.n} — ${a.p} נקודות, ${a.w} ניצחונות`)
+        .join("\n");
+    try {
+      await navigator.clipboard.writeText(s);
+      alert("הדירוג הועתק");
+    } catch (e) {
+      prompt("העתק את הדירוג", s);
+    }
+  };
+const isForm = !!document.getElementById("ballot");
 const host = "fhxnwxtlkhhbiwywtelk.supabase.co";
 const key = "sb_publishable_23yoMGIEa9dLDCyu1xzWdQ_1OCFmQIc";
 const el = (id) => document.getElementById(id);
 let code = sessionStorage.getItem("americano-code") || "";
 let state,
   scores = Array(14).fill(null),
-  predicting = false,
   busy = false;
-function predictionPoints(guess, actual) {
-  if (guess == null || actual == null) return 0;
-  if (guess === actual) return 3;
-  return guess >= 7 === actual >= 7 ? 1 : 0;
-}
 function render() {
-  const { locked, admin, me, picks } = state;
+  const { admin, me } = state;
   scores = state.scores;
-  const guesses = names.map(() => Array(14).fill(null));
-  for (const p of picks) guesses[p.player][p.game] = p.points;
-  const mine = guesses[me] ?? Array(14).fill(null);
   el("account").hidden = me === null;
   el("login").hidden = me !== null;
   el("identity").textContent = (names[me] || "") + (admin ? " · מנהל" : "");
-  el("standings").hidden = predicting;
-  el("forecast").hidden = !predicting;
-  el("results").setAttribute("aria-pressed", !predicting);
-  el("predictions").setAttribute("aria-pressed", predicting);
-  el("lock").hidden = !admin || locked;
-  el("reset").hidden = predicting || !admin || !locked;
-  el("summary").textContent =
-    me === null
-      ? "היכנסו עם קוד אישי לצפייה בניחושים"
-      : locked
-        ? "הניחושים נעולים"
-        : "רק אתם רואים את הניחושים שלכם עד הנעילה · " +
-          mine.filter((x) => x !== null).length +
-          "/14";
-  const leaders = names
-    .map((name, i) => ({
-      name,
-      total: guesses[i].reduce(
-        (sum, g, k) => sum + predictionPoints(g, scores[k]),
-        0,
-      ),
-    }))
-    .sort((a, b) => b.total - a.total);
-  el("leaders").innerHTML =
-    locked && me !== null
-      ? "<table><tr><th>מקום</th><th>שחקן</th><th>נקודות</th></tr>" +
-        leaders
-          .map(
-            (row) =>
-              "<tr><td>" +
-              (1 + leaders.findIndex((x) => x.total === row.total)) +
-              "</td><td>" +
-              row.name +
-              "</td><td>" +
-              row.total +
-              "</td></tr>",
-          )
-          .join("") +
-        "</table>"
-      : "";
-  const editable = predicting ? me !== null && !locked : admin && locked;
-  el("rounds").hidden = predicting && me === null;
-  const values = predicting ? mine : scores;
+  if (isForm) return renderForm();
+  el("reset").hidden = !admin;
+  const editable = admin,
+    values = scores;
   el("rounds").innerHTML = rounds
     .map(
       (round, i) =>
@@ -142,19 +96,15 @@ function render() {
           .map((teams, j) => {
             const k = i * 2 + j;
             const value = values[k];
-            const reveal = predicting && locked && me !== null;
             return `<div class="game"><small>מגרש ${j + 1}</small><div class="a">${teams.slice(0, 2).join(" + ")}</div>
  <div class="score"><select aria-label="ניקוד הזוג הירוק במשחק ${k + 1}" data-k="${k}" ${editable ? "" : "disabled"}><option value="">–</option>${Array.from({ length: 14 }, (_, n) => `<option ${n === value ? "selected" : ""}>${n}</option>`).join("")}</select> : <strong>${value === null ? "–" : 13 - value}</strong></div>
  <div class="b">${teams.slice(2).join(" + ")}</div>
- ${reveal ? `<small>הניחוש שלי למעלה · תוצאה <bdi dir="ltr">${formatScore(scores[k])}</bdi></small><details><summary>כל הניחושים</summary>${names.map((name, n) => `<div>${name} <bdi dir="ltr">${formatScore(guesses[n][k])}</bdi></div>`).join("")}</details>` : ""}</div>`;
+</div>`;
           })
           .join("")}</div></section>`,
     )
     .join("");
   update();
-}
-function formatScore(v) {
-  return v === null ? "–" : v + ":" + (13 - v);
 }
 let refreshPending = false;
 async function sync(params = {}, candidate = code) {
@@ -163,32 +113,44 @@ async function sync(params = {}, candidate = code) {
     return;
   }
   busy = true;
-  const writing = !!params.action;
+  const writing = !!params.action || !!params.ballot;
   if (writing || candidate !== code) el("notice").textContent = "";
   document.querySelectorAll("button,select:not(:disabled)").forEach((x) => {
     x.dataset.pending = "";
     x.disabled = true;
   });
   try {
-    const response = await fetch("https://" + host + "/rest/v1/rpc/americano", {
-      method: "POST",
-      headers: { apikey: key, "Content-Type": "application/json" },
-      body: JSON.stringify({ passcode: candidate, ...params }),
-      signal: AbortSignal.timeout(9000),
-    });
+    const response = await fetch(
+      "https://" +
+        host +
+        "/rest/v1/rpc/" +
+        (isForm ? "predictions" : "americano"),
+      {
+        method: "POST",
+        headers: { apikey: key, "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: candidate, ...params }),
+        signal: AbortSignal.timeout(9000),
+      },
+    );
     const data = await response.json();
     if (!response.ok) throw Error(data.message);
     const changed =
-      !state || state.me !== data.me || state.revision !== data.revision;
+      !state ||
+      state.me !== data.me ||
+      state.closed !== data.closed ||
+      state.revision !== data.revision;
     state = data;
     code = candidate;
     if (code) sessionStorage.setItem("americano-code", code);
     else sessionStorage.removeItem("americano-code");
     if (code) el("code").value = "";
     if (changed || writing) render();
-    el("status").textContent = data.locked
-      ? "מסונכרן · הניחושים נעולים"
-      : "מסונכרן · הניחושים פתוחים עד נעילת המנהל";
+    if (params.ballot) el("notice").textContent = "הטופס נשמר בהצלחה";
+    el("status").textContent = isForm
+      ? data.count +
+        "/8 שלחו · " +
+        (data.closed ? "הניחושים נעולים" : "פתוח עד 21:00 או עד שכולם ישלחו")
+      : "תוצאות בזמן אמת";
   } catch (error) {
     el("status").textContent = "הסנכרון נכשל · מנסה שוב";
     if (error.message === "invalid code") {
@@ -223,37 +185,22 @@ el("exit").onclick = () => {
   sessionStorage.removeItem("americano-code");
   location.reload();
 };
-el("results").onclick = () => {
-  if (!state) return;
-  predicting = false;
-  render();
-};
-el("predictions").onclick = () => {
-  if (!state) return;
-  predicting = true;
-  render();
-};
-el("rounds").onchange = (e) => {
-  const k = Number(e.target.dataset.k);
-  const previous = predicting
-    ? (state.picks.find((p) => p.player === state.me && p.game === k)?.points ??
-      null)
-    : scores[k];
-  sync({
-    action: predicting ? "pick" : "score",
-    game_id: k,
-    previous,
-    points_in: e.target.value === "" ? null : Number(e.target.value),
-  });
-};
-el("lock").onclick = () => {
-  if (confirm("לנעול לצמיתות ולחשוף את כל הניחושים לשחקנים?"))
-    sync({ action: "lock" });
-};
-el("reset").onclick = () => {
-  if (confirm("לאפס את כל התוצאות לכולם? הניחושים יישארו נעולים."))
-    sync({ action: "reset", expected_revision: state.revision });
-};
+if (!isForm) {
+  el("rounds").onchange = (e) => {
+    const k = Number(e.target.dataset.k);
+    const previous = scores[k];
+    sync({
+      action: "score",
+      game_id: k,
+      previous,
+      points_in: e.target.value === "" ? null : Number(e.target.value),
+    });
+  };
+  el("reset").onclick = () => {
+    if (confirm("לאפס את כל התוצאות לכולם?"))
+      sync({ action: "reset", expected_revision: state.revision });
+  };
+}
 // Only the public revision triggers a refresh. Private picks travel via RPC.
 function subscribe() {
   const socket = new WebSocket(

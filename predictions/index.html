@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="theme-color" content="#00843d" /><title>Padel Predictions</title
+  ><style>
+    :root {
+      color-scheme: dark;
+      --green: #00843d;
+      --bright: #65e69a;
+      --white: #fff;
+      --muted: #c0d9ca;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      background: #061f13;
+      color: var(--white);
+      padding: 18px;
+      max-width: 760px;
+      margin: 0 auto;
+      border-top: 6px solid var(--green);
+    }
+    h1 {
+      color: var(--white);
+      text-align: center;
+      direction: ltr;
+      font-size: 32px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    h1::after {
+      content: "";
+      display: block;
+      width: 72px;
+      height: 5px;
+      margin: 14px auto 0;
+      background: var(--bright);
+      border-radius: 3px;
+    }
+    p {
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+    section {
+      background: #0d3321;
+      border: 1px solid #245b3c;
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    h2 {
+      font-size: 19px;
+      color: var(--bright);
+      margin: 0 0 12px;
+    }
+    .games {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .game {
+      background: #082718;
+      border: 1px solid #245b3c;
+      border-radius: 10px;
+      text-align: center;
+      padding: 10px;
+      line-height: 1.7;
+      min-width: 0;
+    }
+    .a,
+    .b {
+      display: inline-block;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+      line-height: 1.6;
+    }
+    .a {
+      background: var(--green);
+      color: var(--white);
+      border: 1px solid #49cb80;
+    }
+    .b {
+      background: var(--white);
+      color: #07552d;
+      border: 1px solid var(--white);
+    }
+    .game .a,
+    .game .b {
+      display: block;
+      margin: 5px 0;
+    }
+    select,
+    button {
+      font: inherit;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #69bd8b;
+      background: var(--white);
+      color: #07552d;
+      min-height: 44px;
+    }
+    select {
+      width: 68px;
+      color-scheme: light;
+    }
+    button {
+      margin: 8px 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #dbf5e5;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--bright);
+      outline-offset: 3px;
+    }
+    #reset {
+      background: transparent;
+      color: var(--white);
+      border-color: #7faa8c;
+    }
+    #reset:hover {
+      background: #154a30;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    th {
+      color: var(--muted);
+      font-weight: normal;
+    }
+    td,
+    th {
+      padding: 9px;
+      border-bottom: 1px solid #2d6041;
+    }
+    #rank tr:first-child {
+      background: #145332;
+      font-weight: bold;
+    }
+    small {
+      color: var(--muted);
+    }
+    .score {
+      direction: ltr;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+    a {
+      color: var(--bright);
+    }
+    ol {
+      padding-inline-start: 22px;
+      line-height: 1.8;
+    }
+    li + li {
+      margin-top: 10px;
+    }
+    @media (max-width: 380px) {
+      body {
+        padding: 12px;
+      }
+      .game {
+        padding: 8px 5px;
+      }
+      .a,
+      .b {
+        padding: 2px 4px;
+      }
+      td,
+      th {
+        padding: 8px 4px;
+      }
+    }
+
+    nav,
+    form,
+    #account {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    nav button,
+    input {
+      flex: 1;
+    }
+    input {
+      min-width: 0;
+      padding: 12px;
+      border-radius: 8px;
+      font: inherit;
+    }
+    button[aria-pressed="true"],
+    #login button {
+      background: var(--green);
+      color: white;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    select:disabled {
+      opacity: 1;
+    }
+    #notice {
+      color: #ffd788;
+    }
+    details {
+      margin-top: 10px;
+    }
+
+    #ballot {
+      display: block;
+    }
+    #ballot label,
+    details p {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    #ballot select {
+      width: 120px;
+      border-radius: 25px;
+    }
+    #ballot small {
+      display: block;
+      margin-top: 5px;
+    }
+    #ballot input,
+    #ballot button {
+      width: 100%;
+      padding: 0;
+    }
+    output {
+      display: block;
+      text-align: center;
+      font-size: 36px;
+      font-weight: bold;
+    }
+    summary {
+      cursor: pointer;
+      padding: 10px;
+    }
+  </style>
+  <h1>PADEL PREDICTIONS 🎾</h1>
+  <p>8 שחקנים · 7 סיבובים · אלוף אחד</p>
+  <section>
+    <form id="login">
+      <input
+        type="password"
+        id="code"
+        placeholder="קוד אישי"
+        aria-label="קוד אישי"
+        dir="ltr"
+        required
+      /><button>כניסה</button>
+    </form>
+    <div id="account" hidden>
+      <strong id="identity"></strong><button id="exit">יציאה</button>
+    </div>
+    <small id="status" role="status">מתחבר…</small>
+    <div id="notice" role="alert"></div>
+  </section>
+
+  <section id="entry" hidden>
+    <form id="ballot">
+      <div id="questions"></div>
+      <hr />
+      <label for="champ">כמה נקודות יצבור אלוף הטורניר?</label>
+      <output id="amount">55</output>
+      <input id="champ" type="range" min="46" max="91" value="55" dir="ltr" />
+      <p>בשוויון בניקוד הניחושים, הניחוש הקרוב ביותר לניקוד האלוף מנצח.</p>
+      <button id="submit">שליחת ניחושים</button>
+      <button type="button" id="share">העתקה לוואטסאפ</button>
+    </form>
+  </section>
+  <div id="revealed"></div>
+  <script src="form.js"></script>
+  <script src="../app.js?v=2"></script>
+</html>
